@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.edroid.ui.theme.Layering
 
@@ -56,6 +57,15 @@ private val SelectedPillPadding = 22.dp
 
 /** Horizontal padding of an unselected pill. */
 private val UnselectedPillPadding = 16.dp
+
+/** Item count above which the pills use the narrower paddings so the bar still fits narrow phones. */
+private const val COMPACT_ITEM_THRESHOLD = 5
+
+/** Horizontal padding of a selected pill when the bar is compact. */
+private val CompactSelectedPillPadding = 18.dp
+
+/** Horizontal padding of an unselected pill when the bar is compact. */
+private val CompactUnselectedPillPadding = 12.dp
 
 /** Vertical padding of a pill. */
 private val PillVerticalPadding = 12.dp
@@ -87,6 +97,9 @@ fun ExpressiveNavBar(
     val primary = MaterialTheme.colorScheme.primary
     // Frosted glass on Android 17 QPR2+; the solid primary bar everywhere else.
     val blurred = supportsBackdropBlur()
+    val compact = items.size > COMPACT_ITEM_THRESHOLD
+    val selectedPadding = if (compact) CompactSelectedPillPadding else SelectedPillPadding
+    val unselectedPadding = if (compact) CompactUnselectedPillPadding else UnselectedPillPadding
 
     // Floating bar
     Surface(
@@ -112,6 +125,8 @@ fun ExpressiveNavBar(
                     item = item,
                     selected = index == selectedIndex,
                     blurred = blurred,
+                    selectedPadding = selectedPadding,
+                    unselectedPadding = unselectedPadding,
                     onClick = { onSelect(index) },
                 )
             }
@@ -122,12 +137,15 @@ fun ExpressiveNavBar(
 /**
  * One tab of the [ExpressiveNavBar]: an icon in a pill that widens, recolours and pops when [selected].
  * Colours invert with [blurred]: a primary pill on the frosted bar, or a light pill on the solid primary bar.
+ * Its horizontal padding is [selectedPadding] when selected and [unselectedPadding] otherwise.
  */
 @Composable
 private fun NavBarPill(
     item: NavBarItem,
     selected: Boolean,
     blurred: Boolean,
+    selectedPadding: Dp,
+    unselectedPadding: Dp,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -154,7 +172,7 @@ private fun NavBarPill(
 
     // Bouncy springs overshoot on selection: the pill widens and the icon pops.
     val horizontalPadding by animateDpAsState(
-        targetValue = if (selected) SelectedPillPadding else UnselectedPillPadding,
+        targetValue = if (selected) selectedPadding else unselectedPadding,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "navPillPadding",
     )

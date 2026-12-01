@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.runtime.Composable
@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.edroid.R
 import app.edroid.data.fdroid.model.App
 import app.edroid.ui.apps.AppListScreen
@@ -64,11 +64,13 @@ import app.edroid.ui.components.ExpressiveNavBar
 import app.edroid.ui.components.GitIcon
 import app.edroid.ui.components.NavBarItem
 import app.edroid.ui.git.GitScreen
+import app.edroid.ui.installer.ApkInstallerScreen
 import app.edroid.ui.options.OptionsScreen
 import app.edroid.ui.options.PermissionsDetailsScreen
 import app.edroid.ui.options.ReposScreen
 import app.edroid.ui.search.CategoryScreen
 import app.edroid.ui.search.SearchScreen
+import app.edroid.ui.search.SearchViewModel
 import app.edroid.ui.theme.Layering
 import app.edroid.ui.theme.PageHorizontalPadding
 import app.edroid.ui.updates.UpdatesScreen
@@ -79,7 +81,7 @@ private enum class HomeTab(
     val icon: ImageVector,
 ) {
     Home(R.string.nav_home, Icons.Rounded.Home),
-    Search(R.string.nav_search, Icons.Rounded.Search),
+    ApkInstaller(R.string.nav_apk_installer, Icons.Rounded.InstallMobile),
     Git(R.string.nav_git, GitIcon),
     Updates(R.string.nav_updates, Icons.Rounded.Update),
     Options(R.string.nav_options, Icons.Rounded.Settings),
@@ -130,7 +132,7 @@ private val OpenAppSaver = Saver<OpenApp?, List<String>>(
     restore = { OpenApp(it[0], it[1]) },
 )
 
-/** The category whose page is open over the Search tab; its name labels the back bar. */
+/** The category whose page is open over the Search page; its name labels the back bar. */
 private data class OpenCategory(val id: String, val name: String)
 
 /** Persists the open category across process death as `[id, name]`. */
@@ -158,13 +160,14 @@ private fun <S> AnimatedContentTransitionScope<S?>.pageTransition(): ContentTran
 
 /**
  * Root of the in-app UI: the current tab's content between a top and a bottom scrim, and a
- * floating expressive navigation bar switching between Home, Search, Updates, Git and Options.
+ * floating expressive navigation bar switching between Home, APK installer, Git, Updates and
+ * Options.
  *
  * Tapping an app opens its detail page on top of the tab, which stays composed underneath so its
- * scroll position survives; the nav bar gives way to a back bar until the page is closed. A
- * category from the Search tab opens the same way, one level below any detail page, so back from
- * an app returns to its category and back from the category returns to Search. The repositories
- * and permissions pages open from the Options tab the same way.
+ * scroll position survives; the nav bar gives way to a back bar until the page is closed. Search
+ * is a page pushed from Home the same way, and a category opens over the Search page one level
+ * below any detail page, so back from an app returns to its category and back from the category
+ * returns to Search. The repositories and permissions pages open from the Options tab likewise.
  *
  * No tab has an app bar: each page carries its own heading as scrolling content (see
  * `PageTitle`), so a bar would only waste height at the top. A scrim mirroring the bottom one
@@ -178,6 +181,7 @@ fun MainScreen(gitRequest: Int = 0) {
     var openCategory by rememberSaveable(stateSaver = OpenCategorySaver) { mutableStateOf<OpenCategory?>(null) }
     var permissionsOpen by rememberSaveable { mutableStateOf(false) }
     var reposOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
 
     // A notification tap: drop any pushed page and land on the Git tab.
     LaunchedEffect(gitRequest) {
@@ -189,13 +193,10 @@ fun MainScreen(gitRequest: Int = 0) {
         openCategory = null
         permissionsOpen = false
         reposOpen = false
+        searchOpen = false
         selectedIndex = HomeTab.Git.ordinal
     }
 
-    // Bumped each time the already-selected Search tab is tapped again; the Search page focuses
-    // its field whenever this changes. Reset on every tab change so returning to Search later
-    // doesn't replay a stale request.
-    var searchFocusRequest by remember { mutableIntStateOf(0) }
     val tabs = HomeTab.entries
     val current = tabs[selectedIndex.coerceIn(0, tabs.lastIndex)]
 
@@ -217,25 +218,43 @@ fun MainScreen(gitRequest: Int = 0) {
         openCategory = OpenCategory(id, name)
     }
 
-    // Pops the topmost pushed page: the detail page first, then the category, repos or permissions page.
-    // Covers both the back bar and the system back gesture, so both get the same light tick.
+    val onSearchClick: () -> Unit = {
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        searchOpen = true
+    }
+
+    // Shared with the Search page, so closing it can reset the query for the next open.
+    val searchViewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory)
+
+    // Pops the topmost pushed page: the detail page first, then the category, search, repos or
+    // permissions page. Covers both the back bar and the system back gesture, so both get the same
+    // light tick.
     val goBack: () -> Unit = {
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
         when {
             openApp != null -> openApp = null
             openCategory != null -> openCategory = null
+            searchOpen -> {
+                searchOpen = false
+                searchViewModel.clearQuery()
+            }
             reposOpen -> reposOpen = false
             else -> permissionsOpen = false
         }
     }
 
-    BackHandler(enabled = openApp != null || openCategory != null || reposOpen || permissionsOpen, onBack = goBack)
+    BackHandler(
+        enabled = openApp != null || openCategory != null || searchOpen || reposOpen || permissionsOpen,
+        onBack = goBack,
+    )
 
     val permissionsTitle = stringResource(R.string.permissions_title)
     val reposTitle = stringResource(R.string.repos_title)
+    val searchTitle = stringResource(R.string.search_title)
 
     val backTarget = openApp?.let { BackTarget("app:${it.packageName}", it.name) }
         ?: openCategory?.let { BackTarget("category:${it.id}", it.name) }
+        ?: if (searchOpen) BackTarget("search", searchTitle) else null
         ?: if (reposOpen) BackTarget("repos", reposTitle) else null
         ?: if (permissionsOpen) BackTarget("permissions", permissionsTitle) else null
 
@@ -269,17 +288,12 @@ fun MainScreen(gitRequest: Int = 0) {
                     onAppClick = onAppClick,
                     onUpdatesClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        searchFocusRequest = 0
                         selectedIndex = HomeTab.Updates.ordinal
                     },
+                    onSearchClick = onSearchClick,
                 )
 
-                HomeTab.Search -> SearchScreen(
-                    contentPadding = contentPadding,
-                    focusRequest = searchFocusRequest,
-                    onAppClick = onAppClick,
-                    onCategoryClick = onCategoryClick,
-                )
+                HomeTab.ApkInstaller -> ApkInstallerScreen(contentPadding = contentPadding)
 
                 HomeTab.Git -> GitScreen(contentPadding = contentPadding)
 
@@ -299,6 +313,24 @@ fun MainScreen(gitRequest: Int = 0) {
                         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         permissionsOpen = true
                     },
+                )
+            }
+        }
+
+        // Search page
+        AnimatedContent(
+            targetState = searchOpen.takeIf { it },
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { pageTransition() },
+            label = "search",
+        ) { open ->
+            if (open != null) {
+                SearchScreen(
+                    contentPadding = contentPadding,
+                    active = openApp == null && openCategory == null,
+                    onAppClick = onAppClick,
+                    onCategoryClick = onCategoryClick,
+                    viewModel = searchViewModel,
                 )
             }
         }
@@ -412,12 +444,7 @@ fun MainScreen(gitRequest: Int = 0) {
                     selectedIndex = selectedIndex,
                     onSelect = { index ->
                         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        if (index != selectedIndex) {
-                            searchFocusRequest = 0
-                            selectedIndex = index
-                        } else if (tabs[index] == HomeTab.Search) {
-                            searchFocusRequest++
-                        }
+                        selectedIndex = index
                     },
                 )
             }

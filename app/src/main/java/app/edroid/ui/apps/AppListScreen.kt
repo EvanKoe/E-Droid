@@ -54,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -125,10 +126,23 @@ private const val UPDATE_ICONS_SHOWN = 3
 /** Corner radius of the compact updates card; smaller than the spotlight's to match its height. */
 private val UpdatesCardRadius = 24.dp
 
+/** Height of the search pill under the "Browse" title. */
+private val SearchPillHeight = 56.dp
+
+/** Horizontal padding inside the search pill, before the icon and after the hint. */
+private val SearchPillPadding = 16.dp
+
+/** Gap between the search icon and the hint. */
+private val SearchPillIconGap = 12.dp
+
+/** Gap between the search pill and the first row of tiles, wider than the grid's own spacing. */
+private val SearchPillBottomGap = 8.dp
+
 /**
  * Home tab: the EDroid wordmark, a random app in the spotlight, a compact card for pending updates
- * when installed apps have any, then every other app as a grid of icon tiles. The wordmark is the first item of the grid so it scrolls away under the top scrim
- * like any other content.
+ * when installed apps have any, then a search pill under the "Browse" title and every other app as
+ * a grid of icon tiles. The wordmark is the first item of the grid so it scrolls away under the top
+ * scrim like any other content.
  *
  * While an index is already on screen, a refresh only adds a slim progress strip (or a compact
  * error row) below the wordmark; the full-size loading and error views appear only on a cold
@@ -137,12 +151,14 @@ private val UpdatesCardRadius = 24.dp
  * @param contentPadding insets handed down by `MainScreen` so content clears both scrims.
  * @param onAppClick opens an app's detail page.
  * @param onUpdatesClick switches to the Updates tab.
+ * @param onSearchClick opens the Search page, from the pill under the "Browse" title.
  */
 @Composable
 fun AppListScreen(
     contentPadding: PaddingValues,
     onAppClick: (App) -> Unit,
     onUpdatesClick: () -> Unit,
+    onSearchClick: () -> Unit,
     viewModel: AppListViewModel = viewModel(factory = AppListViewModel.Factory),
     updatesViewModel: UpdatesViewModel = viewModel(factory = UpdatesViewModel.Factory),
 ) {
@@ -232,7 +248,7 @@ fun AppListScreen(
 
                 homeItems(
                     state.featured, updates, state.apps, state.sort,
-                    viewModel::onSortSelected, viewModel::shuffleFeatured, onUpdatesClick, onAppClick,
+                    viewModel::onSortSelected, viewModel::shuffleFeatured, onUpdatesClick, onSearchClick, onAppClick,
                 )
             } else {
                 when (sync) {
@@ -401,7 +417,8 @@ private fun UpdatesCard(updates: List<AppUpdate>, onClick: () -> Unit, modifier:
 }
 
 /**
- * The spotlight card, any pending updates, and the grid of every other app, or an empty-state line.
+ * The spotlight card, any pending updates, the "Browse" title with its sort menu and search pill,
+ * and the grid of every other app, or an empty-state line.
  */
 private fun LazyGridScope.homeItems(
     featured: App?,
@@ -411,6 +428,7 @@ private fun LazyGridScope.homeItems(
     onSortSelected: (AppSort) -> Unit,
     onShuffle: () -> Unit,
     onUpdatesClick: () -> Unit,
+    onSearchClick: () -> Unit,
     onAppClick: (App) -> Unit,
 ) {
     // Empty state
@@ -458,6 +476,11 @@ private fun LazyGridScope.homeItems(
         }
     }
 
+    // Search pill
+    fullLineItem(key = "search") {
+        SearchPill(onSearchClick, animateGridItem().padding(bottom = SearchPillBottomGap))
+    }
+
     // Other apps grid
     itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
         AppTile(
@@ -466,6 +489,40 @@ private fun LazyGridScope.homeItems(
             modifier = animateGridItem(),
             onClick = { onAppClick(app) },
         )
+    }
+}
+
+/**
+ * Full-width button that looks like the search field (search icon and hint on an item surface) and
+ * opens the Search page when pressed.
+ */
+@Composable
+private fun SearchPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(SearchPillHeight),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Layering.item,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = SearchPillPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+
+            // Search icon
+            Icon(Icons.Rounded.Search, contentDescription = null)
+
+            Spacer(Modifier.width(SearchPillIconGap))
+
+            // Hint
+            Text(
+                stringResource(R.string.search_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

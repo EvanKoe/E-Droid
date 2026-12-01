@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">EDroid</string>
     <string name="nav_home">Home</string>
-    <string name="nav_search">Search</string>
     <string name="nav_git">Git</string>
     <string name="git_title">Git</string>
     <string name="git_search_hint">Search repos or creators</string>
@@ -148,8 +147,41 @@
     <string-array name="permission_notifications_uses">
         <item>Tell you a download is ready to install while EDroid is in the background</item>
     </string-array>
+    <string name="permission_shizuku_title">Shizuku access</string>
+    <string name="permission_shizuku_why">Optional, and only asked for when you tap Grant access on the APK installer tab. Shizuku is a separate app you install and start yourself; without it the rest of EDroid works as usual.</string>
+    <string-array name="permission_shizuku_uses">
+        <item>Install an APK you picked from your device, the way adb install does</item>
+        <item>Never used in the background, and never used for anything but the APK installer tab</item>
+    </string-array>
     <string name="action_retry">Retry</string>
     <string name="action_close">Close</string>
+    <string name="nav_apk_installer">APK installer</string>
+    <string name="apk_installer_title">APK Installer</string>
+    <string name="apk_installer_empty_hint">Import an APK file to install it</string>
+    <string name="apk_installer_open_files">Open files</string>
+    <string name="apk_installer_choose">Choose APK</string>
+    <string name="apk_installer_replace">Install another file</string>
+    <string name="apk_installer_reading">Reading APK…</string>
+    <string name="apk_installer_package">Package: %1$s</string>
+    <string name="apk_installer_version">Version: %1$s</string>
+    <string name="apk_installer_size">Size: %1$s</string>
+    <string name="apk_installer_installing_percent">Installing %1$d%%</string>
+    <string name="apk_installer_success">Installed successfully</string>
+    <string name="apk_installer_failed">Installation failed (%1$s)</string>
+    <string name="apk_installer_failed_detail">%1$s: %2$s</string>
+    <string name="apk_installer_delete_file">Delete APK file</string>
+    <string name="apk_installer_file_deleted">File deleted</string>
+    <string name="apk_installer_delete_failed">Couldn\'t delete the APK file</string>
+    <string name="apk_installer_read_failed">The file could not be read</string>
+    <string name="shizuku_not_installed">Shizuku is not installed. EDroid needs it to install APKs that Android would otherwise block.</string>
+    <string name="shizuku_not_running">Shizuku is installed but not running. Start it, then come back here.</string>
+    <string name="shizuku_unsupported">The installed Shizuku version is too old. Update Shizuku to continue.</string>
+    <string name="shizuku_permission_needed">EDroid needs your permission to use Shizuku.</string>
+    <string name="shizuku_permission_denied">Access was denied. Allow EDroid again in the Shizuku app.</string>
+    <string name="shizuku_ready">Shizuku is ready.</string>
+    <string name="shizuku_action_get">Get Shizuku</string>
+    <string name="shizuku_action_open">Open Shizuku</string>
+    <string name="shizuku_action_grant">Grant access</string>
     <string name="install_failed_title">Installation failed</string>
     <string name="install_failed_body">An error occurred during the app installation</string>
     <string name="install_conflict_body">This app conflicts with a version already installed on your device. Uninstall it, then install again. Uninstalling deletes that app\'s data.</string>

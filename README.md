@@ -21,6 +21,7 @@ Browse the free and open-source apps of F-Droid (and any other F-Droid compatibl
 - Add multiple F-Droid repositories and filter apps by repo
 - Download and install apps directly
 - Signed repository index verification
+- Install any local APK through Shizuku
 
 ## Screenshots
 ||||

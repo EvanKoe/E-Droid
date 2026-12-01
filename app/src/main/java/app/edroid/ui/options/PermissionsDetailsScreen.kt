@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
@@ -80,6 +81,10 @@ private val Permissions = listOf(
     PermissionInfo(
         Icons.Rounded.Notifications, R.string.permission_notifications_title, "POST_NOTIFICATIONS",
         R.string.permission_notifications_why, R.array.permission_notifications_uses, optional = true,
+    ),
+    PermissionInfo(
+        Icons.Rounded.AdminPanelSettings, R.string.permission_shizuku_title, "moe.shizuku.manager.permission.API_V23",
+        R.string.permission_shizuku_why, R.array.permission_shizuku_uses, optional = true,
     ),
 )
 

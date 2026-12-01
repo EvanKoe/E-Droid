@@ -92,21 +92,21 @@ private val CategoryTileHeight: Dp = 96.dp
 private val CategoryTallTileHeight: Dp = CategoryTileHeight * 2 + CategoryGap
 
 /**
- * Search tab: page heading, a search field, then either the browse view (recent searches +
- * categories) or, once the user types, the matching apps. With several repos enabled, a row of
- * chips under the field narrows the results to one of them.
+ * Search page, opened from Home: page heading, a search field, then either the browse view (recent
+ * searches + categories) or, once the user types, the matching apps. With several repos enabled, a
+ * row of chips under the field narrows the results to one of them. The field is focused and the
+ * keyboard shown when the page first appears.
  *
  * @param contentPadding insets handed down by `MainScreen` so content clears both scrims.
- * @param focusRequest a counter `MainScreen` bumps when the Search tab is re-tapped while already
- *   selected; every change (other than the initial 0) focuses the search field and opens the
- *   keyboard.
+ * @param active whether this page is the topmost one; false while an app or category page sits
+ *   above it, so the query-clearing back handler doesn't swallow back presses meant for that page.
  * @param onAppClick opens an app's detail page.
  * @param onCategoryClick opens a category's page, given its id and display name.
  */
 @Composable
 fun SearchScreen(
     contentPadding: PaddingValues,
-    focusRequest: Int = 0,
+    active: Boolean = true,
     onAppClick: (App) -> Unit,
     onCategoryClick: (id: String, name: String) -> Unit,
     viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
@@ -116,15 +116,15 @@ fun SearchScreen(
     val focusManager = LocalFocusManager.current
     val fieldFocus = remember { FocusRequester() }
 
-    LaunchedEffect(focusRequest) {
-        if (focusRequest > 0) {
-            fieldFocus.requestFocus()
-            keyboard?.show()
-        }
+    // The page is only entered from Home's search pill, so focus the field once on arrival.
+    LaunchedEffect(Unit) {
+        fieldFocus.requestFocus()
+        keyboard?.show()
     }
 
     // While a query is entered, back clears it (returning to the browse view) instead of leaving.
-    BackHandler(enabled = state.query.isNotEmpty()) {
+    // Disabled while an app or category page is on top, so back closes that page first.
+    BackHandler(enabled = active && state.query.isNotEmpty()) {
         viewModel.clearQuery()
         focusManager.clearFocus()
     }
@@ -145,6 +145,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Layering.page)
             .padding(
                 start = PageHorizontalPadding,
                 end = PageHorizontalPadding,

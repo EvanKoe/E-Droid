@@ -12,6 +12,7 @@ import app.edroid.data.github.GitHubReleaseChecker
 import app.edroid.data.github.GitHubReleaseService
 import app.edroid.data.github.GitHubRepoStore
 import app.edroid.data.install.ApkInstaller
+import app.edroid.data.install.shizuku.ShizukuInstaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +52,8 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(context)
 
     val apkInstaller = ApkInstaller(context, okHttpClient)
+
+    val shizukuInstaller = ShizukuInstaller(context)
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
